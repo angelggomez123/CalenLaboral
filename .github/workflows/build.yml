@@ -1,0 +1,33 @@
+name: Compilar CalenLaboral
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Colocar archivos
+        run: |
+          mkdir -p app/src/main/java/com/example/calenlaboral app/src/main/assets app/src/main/res/drawable-nodpi
+          cp MainActivity.kt app/src/main/java/com/example/calenlaboral/
+          cp index.html app/src/main/assets/
+          cp AndroidManifest.xml app/src/main/
+          cp icono.png app/src/main/res/drawable-nodpi/icono.png
+          cp app-build.gradle.kts app/build.gradle.kts
+          mkdir -p app/src/main/assets/fonts
+          curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito-Italic%5Bwght%5D.ttf" -o app/src/main/assets/fonts/Nunito-Italic.ttf || echo "No se pudo bajar Nunito"
+          curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/gochihand/GochiHand-Regular.ttf" -o app/src/main/assets/fonts/GochiHand.ttf || echo "No se pudo bajar Gochi Hand"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - run: gradle assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk CalenLaboral.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CalenLaboral-apk
+          path: CalenLaboral.apk

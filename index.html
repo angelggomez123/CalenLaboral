@@ -918,7 +918,7 @@
       cuerpo.innerHTML = `<div class="anio"><button data-y="-1" aria-label="Año anterior">◀</button><strong id="anioSel">${año}</strong><button data-y="1" aria-label="Año siguiente">▶</button></div><div class="meses">` + ABR.map((m, i) => `<button data-m="${i}" class="${i === mes ? 'act' : ''}">${m}</button>`).join('') + '</div>';
     } else if (v === 'copia') {
       tituloSheet.textContent = 'Copia de seguridad';
-      cuerpo.innerHTML = '<p class="nota">Guarda tus datos en un archivo llamado ' + NOMBRE_COPIA + '.</p><button class="boton" id="copiaGuardar">Guardar copia</button>' + (APP ? '<button class="boton" id="copiaCarpeta">Cambiar carpeta</button>' : '') + '<p class="nota">Para restaurar, elige el archivo de la copia. Sustituye los datos actuales.</p><button class="boton" id="copiaElegir">Restaurar desde archivo</button><input type="file" id="copiaArchivo" hidden><p class="nota" id="copiaMsg"></p><details><summary>Copiar o pegar como texto</summary><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button></details>' + volver;
+      cuerpo.innerHTML = '<p class="nota">Guarda tus datos en un archivo llamado ' + NOMBRE_COPIA + '.</p><button class="boton" id="copiaGuardar">Guardar copia</button>' + '<p class="nota">Para restaurar, elige el archivo de la copia. Sustituye los datos actuales.</p><button class="boton" id="copiaElegir">Restaurar desde archivo</button><input type="file" id="copiaArchivo" hidden><p class="nota" id="copiaMsg"></p><details><summary>Copiar o pegar como texto</summary><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button></details>' + volver;
       document.getElementById('copiaTxt').value = JSON.stringify({ v: 1, colores, notas, extras });
     } else if (v === 'notas') {
       tituloSheet.textContent = 'Notas';
@@ -1029,7 +1029,6 @@
     if (e.target.closest('[data-act="deshacer"]')) { deshacerDescuento(); return; }
     if (e.target.id === 'copiaCopiar') { copiarCopia(); return; }
     if (e.target.id === 'copiaGuardar') { guardarArchivo(); return; }
-    if (e.target.id === 'copiaCarpeta') { window.Android.cambiarCarpeta(); return; }
     if (e.target.id === 'copiaElegir') { elegirArchivo(); return; }
     if (e.target.id === 'copiaRestaurar') { restaurarCopia(); return; }
     const eb = e.target.closest('[data-ed]');

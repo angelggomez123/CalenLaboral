@@ -494,6 +494,7 @@
   // Deslizar para cambiar de mes
   let x0 = null;
   const app = document.getElementById('app');
+  document.addEventListener('change', e => { if (e.target.id === 'copiaArchivo') archivoElegido(e.target); });
   app.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   app.addEventListener('touchend', e => {
     if (x0 === null) return;
@@ -593,10 +594,42 @@
       else viejo();
     } catch (e) { viejo(); }
   }
-  function restaurarCopia() {
+  const APP = !!(window.Android && window.Android.guardarCopia);
+  const NOMBRE_COPIA = APP ? 'CopiaCalen' : 'CopiaCalendario';
+  function datosCopia() { return JSON.stringify({ v: 1, colores, notas, extras }); }
+  function msgCopia(t) { const m = document.getElementById('copiaMsg'); if (m) m.textContent = t; }
+  window.copiaResultado = t => msgCopia(t);
+  window.copiaLeida = txt => restaurarTexto(txt);
+  function guardarArchivo() {
+    const txt = datosCopia();
+    if (APP) { window.Android.guardarCopia(txt); return; }
+    const noHay = () => msgCopia('Aquí no se pueden guardar archivos. Usa "Copiar o pegar como texto".');
+    if (!window.claude || !window.claude.use) { noHay(); return; }
+    window.claude.use('downloads').then(d => {
+      if (!d) { noHay(); return; }
+      return d.save({ filename: 'CopiaCalendario.json', data: txt }).then(
+        () => msgCopia('Copia guardada como CopiaCalendario.json.'),
+        e => msgCopia(e && e.code === 'declined' ? 'No se ha guardado la copia.' : 'No se pudo guardar el archivo. Usa "Copiar o pegar como texto".'));
+    }).catch(noHay);
+  }
+  function elegirArchivo() {
+    if (APP) { window.Android.restaurarCopia(); return; }
+    document.getElementById('copiaArchivo').click();
+  }
+  function archivoElegido(inp) {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => restaurarTexto(String(r.result));
+    r.onerror = () => msgCopia('No se pudo leer el archivo.');
+    r.readAsText(f);
+    inp.value = '';
+  }
+  function restaurarCopia() { restaurarTexto(document.getElementById('restTxt').value); }
+  function restaurarTexto(txt) {
     const msg = document.getElementById('copiaMsg');
     let d;
-    try { d = JSON.parse(document.getElementById('restTxt').value); } catch (e) { msg.textContent = 'La copia no es válida.'; return; }
+    try { d = JSON.parse(txt); } catch (e) { msg.textContent = 'La copia no es válida.'; return; }
     if (!d || !d.colores || !d.notas || typeof d.colores !== 'object' || typeof d.notas !== 'object' || !Array.isArray(d.extras)) {
       msg.textContent = 'La copia no es válida.';
       return;
@@ -885,7 +918,7 @@
       cuerpo.innerHTML = `<div class="anio"><button data-y="-1" aria-label="Año anterior">◀</button><strong id="anioSel">${año}</strong><button data-y="1" aria-label="Año siguiente">▶</button></div><div class="meses">` + ABR.map((m, i) => `<button data-m="${i}" class="${i === mes ? 'act' : ''}">${m}</button>`).join('') + '</div>';
     } else if (v === 'copia') {
       tituloSheet.textContent = 'Copia de seguridad';
-      cuerpo.innerHTML = '<p class="nota">Copia tus datos y guárdalos, por ejemplo en una nota del móvil.</p><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><p class="nota">Para restaurar, pega aquí la copia. Sustituye los datos actuales.</p><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button><p class="nota" id="copiaMsg"></p>' + volver;
+      cuerpo.innerHTML = '<p class="nota">Guarda tus datos en un archivo llamado ' + NOMBRE_COPIA + '.</p><button class="boton" id="copiaGuardar">Guardar copia</button>' + (APP ? '<button class="boton" id="copiaCarpeta">Cambiar carpeta</button>' : '') + '<p class="nota">Para restaurar, elige el archivo de la copia. Sustituye los datos actuales.</p><button class="boton" id="copiaElegir">Restaurar desde archivo</button><input type="file" id="copiaArchivo" hidden><p class="nota" id="copiaMsg"></p><details><summary>Copiar o pegar como texto</summary><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button></details>' + volver;
       document.getElementById('copiaTxt').value = JSON.stringify({ v: 1, colores, notas, extras });
     } else if (v === 'notas') {
       tituloSheet.textContent = 'Notas';
@@ -995,6 +1028,9 @@
     if (e.target.id === 'descGuardar') { descontar(); return; }
     if (e.target.closest('[data-act="deshacer"]')) { deshacerDescuento(); return; }
     if (e.target.id === 'copiaCopiar') { copiarCopia(); return; }
+    if (e.target.id === 'copiaGuardar') { guardarArchivo(); return; }
+    if (e.target.id === 'copiaCarpeta') { window.Android.cambiarCarpeta(); return; }
+    if (e.target.id === 'copiaElegir') { elegirArchivo(); return; }
     if (e.target.id === 'copiaRestaurar') { restaurarCopia(); return; }
     const eb = e.target.closest('[data-ed]');
     if (eb) { abrir('editarExtra', +eb.dataset.ed); return; }

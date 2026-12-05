@@ -1,5 +1,8 @@
 package com.example.calenlaboral
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -7,13 +10,25 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.webkit.JavascriptInterface
+import android.graphics.Color
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.webkit.WebChromeClient
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ImageView
+import android.widget.TextView
 import android.webkit.WebView
 import org.json.JSONObject
 
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
+    private lateinit var raiz: FrameLayout
+    private lateinit var carga: LinearLayout
     private var pendiente: String? = null
     private val nombre = "CopiaCalen"
     private val prefs by lazy { getSharedPreferences("copia", Context.MODE_PRIVATE) }
@@ -32,12 +47,75 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        raiz = FrameLayout(this)
+
+        // Pantalla de espera: icono del calendario y el texto "Cargando..."
+        carga = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(0xFF1B1F2A.toInt())
+            val densidad = resources.displayMetrics.density
+            val tam = (90 * densidad).toInt()
+            val icono = ImageView(this@MainActivity).apply { setImageResource(R.drawable.icono) }
+            addView(icono, LinearLayout.LayoutParams(tam, tam))
+            val texto = TextView(this@MainActivity).apply {
+                text = "Cargando..."
+                setTextColor(Color.WHITE)
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setPadding(0, (22 * densidad).toInt(), 0, 0)
+            }
+            addView(texto)
+            // El icono late y los puntos del texto van apareciendo
+            ObjectAnimator.ofPropertyValuesHolder(
+                icono,
+                PropertyValuesHolder.ofFloat("scaleX", 1f, 1.1f),
+                PropertyValuesHolder.ofFloat("scaleY", 1f, 1.1f)
+            ).apply {
+                duration = 700
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                start()
+            }
+            ValueAnimator.ofInt(1, 3).apply {
+                duration = 900
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.RESTART
+                addUpdateListener { texto.text = "Cargando" + ".".repeat(it.animatedValue as Int) }
+                start()
+            }
+        }
+        raiz.addView(
+            carga,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        setContentView(raiz)
+
+        // El WebView tarda en crearse: se hace después de pintar la pantalla de espera
+        raiz.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                raiz.viewTreeObserver.removeOnPreDrawListener(this)
+                raiz.post { crearWeb() }
+                return true
+            }
+        })
+    }
+
+    private fun crearWeb() {
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true   // los datos del calendario se guardan aquí
         web.webChromeClient = WebChromeClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                carga.visibility = View.GONE
+            }
+        }
         web.addJavascriptInterface(Puente(), "Android")
-        setContentView(web)
+        raiz.addView(
+            web, 0,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
         web.loadUrl("file:///android_asset/index.html")
     }
 

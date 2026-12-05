@@ -596,7 +596,7 @@
   }
   const APP = !!(window.Android && window.Android.guardarCopia);
   const NOMBRE_COPIA = APP ? 'CopiaCalen' : 'CopiaCalendario';
-  function datosCopia() { return JSON.stringify({ v: 1, colores, notas, extras }); }
+  function datosCopia() { return JSON.stringify({ v: 2, colores, notas, extras, judis, horas }); }
   function msgCopia(t) { const m = document.getElementById('copiaMsg'); if (m) m.textContent = t; }
   window.copiaResultado = t => msgCopia(t);
   window.copiaLeida = txt => restaurarTexto(txt);
@@ -637,6 +637,8 @@
     colores = d.colores;
     notas = d.notas;
     extras = d.extras.filter(x => x && [x.a, x.m, x.d, x.n].every(Number.isFinite));
+    if (d.judis && typeof d.judis === 'object' && !Array.isArray(d.judis)) { judis = d.judis; guardarJudis(); }
+    if (d.horas && typeof d.horas === 'object' && !Array.isArray(d.horas)) { horas = d.horas; guardarHoras(); }
     respaldoDescuento = null;
     guardarRespaldo();
     guardar();
@@ -919,7 +921,7 @@
     } else if (v === 'copia') {
       tituloSheet.textContent = 'Copia de seguridad';
       cuerpo.innerHTML = '<p class="nota">Guarda tus datos en un archivo llamado ' + NOMBRE_COPIA + '.</p><button class="boton" id="copiaGuardar">Guardar copia</button>' + '<p class="nota">Para restaurar, elige el archivo de la copia. Sustituye los datos actuales.</p><button class="boton" id="copiaElegir">Restaurar desde archivo</button><input type="file" id="copiaArchivo" hidden><p class="nota" id="copiaMsg"></p><details><summary>Copiar o pegar como texto</summary><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button></details>' + volver;
-      document.getElementById('copiaTxt').value = JSON.stringify({ v: 1, colores, notas, extras });
+      document.getElementById('copiaTxt').value = datosCopia();
     } else if (v === 'notas') {
       tituloSheet.textContent = 'Notas';
       const nomN = cap(new Date(notasAño, notasMes, 1).toLocaleDateString('es-ES', { month: 'long' }));

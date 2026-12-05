@@ -26,7 +26,8 @@
     --bg: #16161a; --fg: #ececf1; --muted: #9a9aa6; --accent: #748ffc;
     --accent-fg: #101018; --today: #2b3463; --hover: #22232b;
   }
-  html, body { margin: 0; }
+  html, body { margin: 0; overflow-x: hidden; }
+  #app { overflow-x: clip; }
   body {
     background: var(--bg); color: var(--fg);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

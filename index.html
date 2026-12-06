@@ -495,6 +495,7 @@
   let x0 = null;
   const app = document.getElementById('app');
   document.addEventListener('change', e => { if (e.target.id === 'copiaArchivo') archivoElegido(e.target); });
+  document.addEventListener('cancel', e => { if (e.target.id === 'copiaArchivo') aviso('Copia cancelada.', true); }, true);
   app.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   app.addEventListener('touchend', e => {
     if (x0 === null) return;
@@ -586,8 +587,8 @@
     ta.focus();
     ta.select();
     ta.setSelectionRange(0, ta.value.length);
-    const ok = () => { msg.textContent = 'Copia copiada.'; };
-    const fallo = () => { msg.textContent = 'Selecciona el texto y cópialo a mano.'; };
+    const ok = () => { aviso('', false); };
+    const fallo = () => { aviso('Selecciona el texto y cópialo a mano.', true); };
     const viejo = () => { try { document.execCommand('copy') ? ok() : fallo(); } catch (e) { fallo(); } };
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, viejo);
@@ -597,8 +598,9 @@
   const APP = !!(window.Android && window.Android.guardarCopia);
   const NOMBRE_COPIA = APP ? 'CopiaCalen' : 'CopiaCalendario';
   function datosCopia() { return JSON.stringify({ v: 2, colores, notas, extras, judis, horas }); }
-  function msgCopia(t) { const m = document.getElementById('copiaMsg'); if (m) m.textContent = t; }
-  window.copiaResultado = t => msgCopia(t);
+  function aviso(t, error) { const m = document.getElementById('copiaMsg'); if (!m) return; m.textContent = error ? t : ''; m.hidden = !error; }
+  function msgCopia(t) { aviso(t, true); }
+  window.copiaResultado = t => (t === 'Copia guardada.' ? aviso('', false) : t === 'No se ha elegido nada.' ? aviso('Copia cancelada.', true) : msgCopia(t));
   window.copiaLeida = txt => restaurarTexto(txt);
   function guardarArchivo() {
     const txt = datosCopia();
@@ -608,8 +610,8 @@
     window.claude.use('downloads').then(d => {
       if (!d) { noHay(); return; }
       return d.save({ filename: 'CopiaCalendario.json', data: txt }).then(
-        () => msgCopia('Copia guardada como CopiaCalendario.json.'),
-        e => msgCopia(e && e.code === 'declined' ? 'No se ha guardado la copia.' : 'No se pudo guardar el archivo. Usa "Copiar o pegar como texto".'));
+        () => aviso('', false),
+        e => msgCopia(e && e.code === 'declined' ? 'Copia cancelada.' : 'No se pudo guardar el archivo. Usa "Copiar o pegar como texto".'));
     }).catch(noHay);
   }
   function elegirArchivo() {
@@ -629,9 +631,9 @@
   function restaurarTexto(txt) {
     const msg = document.getElementById('copiaMsg');
     let d;
-    try { d = JSON.parse(txt); } catch (e) { msg.textContent = 'La copia no es válida.'; return; }
+    try { d = JSON.parse(txt); } catch (e) { aviso('La copia no es válida.', true); return; }
     if (!d || !d.colores || !d.notas || typeof d.colores !== 'object' || typeof d.notas !== 'object' || !Array.isArray(d.extras)) {
-      msg.textContent = 'La copia no es válida.';
+      aviso('La copia no es válida.', true);
       return;
     }
     colores = d.colores;
@@ -645,7 +647,7 @@
     guardarNotas();
     guardarExtras();
     pintar();
-    msg.textContent = 'Copia restaurada.';
+    aviso('', false);
   }
   let volverNoc = 'menu';
   let entNomina = [];
@@ -920,7 +922,7 @@
       cuerpo.innerHTML = `<div class="anio"><button data-y="-1" aria-label="Año anterior">◀</button><strong id="anioSel">${año}</strong><button data-y="1" aria-label="Año siguiente">▶</button></div><div class="meses">` + ABR.map((m, i) => `<button data-m="${i}" class="${i === mes ? 'act' : ''}">${m}</button>`).join('') + '</div>';
     } else if (v === 'copia') {
       tituloSheet.textContent = 'Copia de seguridad';
-      cuerpo.innerHTML = '<p class="nota">Guarda tus datos en un archivo llamado ' + NOMBRE_COPIA + '.</p><button class="boton" id="copiaGuardar">Guardar copia</button>' + '<p class="nota">Para restaurar, elige el archivo de la copia. Sustituye los datos actuales.</p><button class="boton" id="copiaElegir">Restaurar desde archivo</button><input type="file" id="copiaArchivo" hidden><p class="nota" id="copiaMsg"></p><details><summary>Copiar o pegar como texto</summary><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button></details>' + volver;
+      cuerpo.innerHTML = '<button class="boton" id="copiaGuardar">Guardar copia</button><button class="boton" id="copiaElegir">Restaurar desde archivo</button><input type="file" id="copiaArchivo" hidden><p class="nota" id="copiaMsg" hidden style="font-weight:700"></p><hr style="border:0;border-top:1px solid var(--accent);opacity:1;margin:18px 0"><button class="boton" id="copiaTextoBtn">Copiar o pegar como texto</button><div id="copiaTextoBox" style="display:none"><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button></div>' + volver;
       document.getElementById('copiaTxt').value = datosCopia();
     } else if (v === 'notas') {
       tituloSheet.textContent = 'Notas';
@@ -1031,6 +1033,7 @@
     if (e.target.closest('[data-act="deshacer"]')) { deshacerDescuento(); return; }
     if (e.target.id === 'copiaCopiar') { copiarCopia(); return; }
     if (e.target.id === 'copiaGuardar') { guardarArchivo(); return; }
+    if (e.target.id === 'copiaTextoBtn') { const t = document.getElementById('copiaTextoBox'); t.style.display = t.style.display === 'none' ? '' : 'none'; return; }
     if (e.target.id === 'copiaElegir') { elegirArchivo(); return; }
     if (e.target.id === 'copiaRestaurar') { restaurarCopia(); return; }
     const eb = e.target.closest('[data-ed]');

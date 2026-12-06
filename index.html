@@ -643,6 +643,7 @@
     if (d.horas && typeof d.horas === 'object' && !Array.isArray(d.horas)) { horas = d.horas; guardarHoras(); }
     respaldoDescuento = null;
     guardarRespaldo();
+    redondearTextosExtras();
     guardar();
     guardarNotas();
     guardarExtras();
@@ -788,12 +789,27 @@
     }
     return { ini, fin, dias, base: dias * 1.5, extra: minExtra / 60 };
   }
+  // Los minutos se muestran redondeados, aunque por dentro se guarden con decimales
   const txtMin = n => {
-    const r = Math.round(n * 100) / 100;
-    if (r < 60) return fmt(r) + ' min';
+    const r = Math.round(n);
+    if (r < 60) return r + ' min';
     const m = r % 60;
-    return Math.floor(r / 60) + ' h' + (Math.round(m * 100) === 0 ? '' : ' ' + fmt(m) + ' min');
+    return Math.floor(r / 60) + ' h' + (m === 0 ? '' : ' ' + m + ' min');
   };
+  // Pone sin decimales el texto de los tiempos extra que ya estaban escritos en las notas
+  function redondearTextosExtras() {
+    let cambio = false;
+    extras.forEach(x => {
+      if (!x || !x.t) return;
+      const k = x.k || (x.a + '-' + x.m);
+      const nuevo = textoExtra(x.d, x.m, x.n);
+      if (nuevo === x.t) return;
+      const l = notas[k];
+      const i = l ? l.indexOf(x.t) : -1;
+      if (i >= 0) { l[i] = nuevo; x.t = nuevo; cambio = true; }
+    });
+    if (cambio) { guardarNotas(); guardarExtras(); }
+  }
   const txtComp = c => { const m = Math.round(c); return Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
   function descontar() {
     const campo = document.getElementById('descCampo');
@@ -872,7 +888,7 @@
       const comp = Math.round(total * 1.75);
       const compTxt = Math.floor(comp / 60) + ' h ' + (comp % 60) + ' min';
       cuerpo.innerHTML = extras.length
-        ? '<table class="tabla">' + extras.map((x, i) => `<tr><td>${x.d} ${ABR[x.m - 1]} ${x.a}</td><td>${txtMin(x.n)}</td><td><button data-ed="${i}" aria-label="Editar">✎</button><button data-x="${i}" aria-label="Borrar">✕</button></td></tr>`).join('') + `<tr class="sep"><td>Total compensado</td><td>${compTxt}</td><td></td></tr></table>` + deshacerBtn() + volver
+        ? '<table class="tabla">' + extras.map((x, i) => `<tr><td>${x.d} ${ABR[x.m - 1]} ${x.a}</td><td>${txtMin(x.n)}</td><td><button data-ed="${i}" aria-label="Editar">✎</button><button data-x="${i}" aria-label="Borrar">✕</button></td></tr>`).join('') + `<tr class="sep"><td colspan="3"><div style="display:flex;justify-content:space-between;white-space:nowrap"><span>Total compensado</span><span>${compTxt}</span></div></td></tr></table>` + deshacerBtn() + volver
         : '<p class="nota">Aún no hay minutos extras. Mantén pulsado un día para añadirlos.</p>' + deshacerBtn() + volver;
     } else if (v === 'nomina') {
       const nomNombre = cap(new Date(nomAño, nomMes, 1).toLocaleDateString('es-ES', { month: 'long' }));
@@ -1247,6 +1263,7 @@
   });
 
   try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}
+  redondearTextosExtras();
   pintar();
 </script>
 </body>

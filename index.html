@@ -115,6 +115,10 @@
   #addNota:active { background: var(--hover); }
   #verNotas { background: none; border: 1px solid var(--accent); border-radius: 16px; color: var(--accent); font: inherit; font-weight: 700; padding: 6px 16px; cursor: pointer; }
   #verNotas:active { background: var(--hover); }
+  /* El día ocupa siempre el mismo ancho para que el mes quede en la misma columna */
+  .dd { display: inline-block; width: 2ch; text-align: right; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; word-break: normal; }
+  /* Hueco del ancho de una cifra, para alinear lo que va después del punto */
+  .esp { visibility: hidden; font-style: normal; font-variant-numeric: tabular-nums; }
   .lista-notas { list-style: none; margin: 0; padding: 0; }
   .app { position: relative; z-index: 1; }
   #titulo { cursor: pointer; }
@@ -430,7 +434,7 @@
     sec.hidden = !datos;
     if (!del.length) { ul.innerHTML = '<li class="nada">No hay festivos</li>'; return; }
     const abr = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    ul.innerHTML = del.map(([m, d, n]) => `<li><b>${d} ${abr[m - 1]}</b> · ${n}</li>`).join('');
+    ul.innerHTML = del.map(([m, d, n]) => `<li><b><i class="dd">${d}</i> ${abr[m - 1]}</b> · ${n}</li>`).join('');
   }
 
   function pintar() {
@@ -888,7 +892,7 @@
       const comp = Math.round(total * 1.75);
       const compTxt = Math.floor(comp / 60) + ' h ' + (comp % 60) + ' min';
       cuerpo.innerHTML = extras.length
-        ? '<table class="tabla">' + extras.map((x, i) => `<tr><td>${x.d} ${ABR[x.m - 1]} ${x.a}</td><td>${txtMin(x.n)}</td><td><button data-ed="${i}" aria-label="Editar">✎</button><button data-x="${i}" aria-label="Borrar">✕</button></td></tr>`).join('') + `<tr class="sep"><td colspan="3"><div style="display:flex;justify-content:space-between;white-space:nowrap"><span>Total compensado</span><span>${compTxt}</span></div></td></tr></table>` + deshacerBtn() + volver
+        ? '<table class="tabla">' + extras.map((x, i) => `<tr><td><i class="dd">${x.d}</i> ${ABR[x.m - 1]} ${x.a}</td><td>${txtMin(x.n)}</td><td><button data-ed="${i}" aria-label="Editar">✎</button><button data-x="${i}" aria-label="Borrar">✕</button></td></tr>`).join('') + `<tr class="sep"><td colspan="3"><div style="display:flex;justify-content:space-between;white-space:nowrap"><span>Total compensado</span><span>${compTxt}</span></div></td></tr></table>` + deshacerBtn() + volver
         : '<p class="nota">Aún no hay minutos extras. Mantén pulsado un día para añadirlos.</p>' + deshacerBtn() + volver;
     } else if (v === 'nomina') {
       const nomNombre = cap(new Date(nomAño, nomMes, 1).toLocaleDateString('es-ES', { month: 'long' }));
@@ -948,14 +952,14 @@
       cuerpo.innerHTML = cabN + (lista.length
         ? '<ul class="lista-notas">' + lista.map((t, i) => `<li><span></span><div class="acc"><button data-e="${i}" aria-label="Editar nota">✎</button><button data-i="${i}" aria-label="Borrar nota">✕</button></div></li>`).join('') + '</ul>'
         : '<p class="nota">No hay notas este mes.</p>');
-      cuerpo.querySelectorAll('li span').forEach((s, i) => { s.textContent = lista[i]; });
+      cuerpo.querySelectorAll('li span').forEach((s, i) => { textoConDia(s, lista[i]); });
     } else if (v === 'judlista') {
       const nomJ = cap(new Date(judAño, judMes, 1).toLocaleDateString('es-ES', { month: 'long' }));
       tituloSheet.textContent = 'Estamos de judiciales';
       const lj = judis[judAño + '-' + (judMes + 1)] || [];
       const cabJ = `<div class="anio"><button data-jnav="-1" aria-label="Mes anterior">◀</button><strong>${nomJ} ${judAño}</strong><button data-jnav="1" aria-label="Mes siguiente">▶</button></div>`;
       cuerpo.innerHTML = cabJ + (lj.length
-        ? '<ul class="lista-notas">' + lj.map(n => `<li><span>Día ${n} · ${estadoDia(judAño, judMes, n)}</span><div class="acc"><button data-jd="${n}" aria-label="Borrar">✕</button></div></li>`).join('') + '</ul>'
+        ? '<ul class="lista-notas">' + lj.map(n => `<li><span style="font-variant-numeric: tabular-nums">Día ${n} · ${n < 10 ? '<i class="esp" aria-hidden="true">0</i>' : ''}${estadoDia(judAño, judMes, n)}</span><div class="acc"><button data-jd="${n}" aria-label="Borrar">✕</button></div></li>`).join('') + '</ul>'
         : '<p class="nota">No hay judiciales este mes.</p>');
     } else if (v === 'nocturnidad') {
       const vuelta = volverNoc;
@@ -1153,6 +1157,16 @@
       }
     }
     return set;
+  }
+  // Si la nota empieza por "día mes" (por ejemplo "3 Dic. 13 min extras"), el día se alinea en columna
+  function textoConDia(el, texto) {
+    const m = /^(\d{1,2}) ((?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)\b.*)$/i.exec(texto);
+    if (!m) { el.textContent = texto; return; }
+    const d = document.createElement('i');
+    d.className = 'dd';
+    d.textContent = m[1];
+    el.textContent = '';
+    el.append(d, ' ' + m[2]);
   }
   function pintarNotas() { if (!sheet.hidden && vista === 'notas') abrir('notas'); }
   let editando = null;

@@ -171,12 +171,8 @@
   .lista-notas .acc { display: flex; flex: none; }
   .col-jud { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
   .col-jud input { width: 100%; box-sizing: border-box; font-size: 1rem; padding: 10px; background: #ffffff; color: #1c1b1f; border: 1px solid #8aa3c7; border-radius: 8px; text-align: left; }
-  .lista-notas li.desp { flex-direction: column; align-items: stretch; gap: 0; }
-  .cab-desp { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
-  .cab-desp > span { flex: 1; }
-  .lista-notas .tgl { width: 28px; flex: none; }
-  .lin-jud { margin: 0 0 8px 28px; padding-left: 10px; border-left: 2px solid #51cf66; }
-  .lin-jud .lin { padding: 4px 0; font-size: 0.95rem; word-break: break-word; }
+  .lista-notas li.jud-fila { cursor: pointer; }
+  .lista-notas li.jud-fila > span::after { content: ' ›'; color: var(--muted); font-weight: 700; }
   .lista-notas button { background: none; border: 0; color: var(--muted); font-size: 1rem; width: 36px; height: 36px; cursor: pointer; }
   .nota-form { display: flex; gap: 8px; margin: 8px 0; }
   .nota-form[hidden] { display: none; }
@@ -878,7 +874,7 @@
   let vista = '';
   let pila = [];
   let fechaVista;
-  const FORMULARIOS = ['minutos', 'descontar', 'editarExtra', 'nomJud', 'nomFun', 'notanueva', 'judnueva', 'funeral', 'judiciales', 'saltar', 'copia'];
+  const FORMULARIOS = ['minutos', 'descontar', 'editarExtra', 'nomJud', 'nomFun', 'notanueva', 'judnueva', 'judEditar', 'funeral', 'judiciales', 'saltar', 'copia'];
   function abrir(v, fecha, reemplazar) {
     if (v === 'nomina0') { nomAño = año; nomMes = mes; v = 'nomina'; }
     if (v === 'judlista0') { judAño = año; judMes = mes; v = 'judlista'; }
@@ -958,6 +954,23 @@
       tituloSheet.textContent = 'Servicios judiciales';
       cuerpo.innerHTML = `<p class="nota">${fecha.getDate()} ${ABR[fecha.getMonth()]} ${fecha.getFullYear()}</p><label class="col-jud"><span>Datos del servicio judicial</span><input id="judCampo" type="text" autocomplete="off" placeholder="Escribe una línea de datos"></label><button class="boton" id="judGuardar">Guardar</button>`;
       document.getElementById('judCampo').focus();
+    } else if (v === 'judservicios') {
+      if (!judVer) { abrir('notas'); return; }
+      const dl = judDatos[judVer.k + '-' + judVer.d] || [];
+      const [ay, am] = judVer.k.split('-').map(Number);
+      tituloSheet.textContent = 'Servicios judiciales';
+      cuerpo.innerHTML = `<p class="nota">${judVer.d} ${ABR[am - 1]} ${ay}</p>` + (dl.length
+        ? '<ul class="lista-notas">' + dl.map((x, i) => `<li><span></span><div class="acc"><button data-jle="${i}" aria-label="Editar">✎</button><button data-jlb="${i}" aria-label="Borrar">✕</button></div></li>`).join('') + '</ul>'
+        : '<p class="nota">No hay servicios guardados.</p>');
+      cuerpo.querySelectorAll('li span').forEach((sp, i) => { sp.textContent = dl[i]; });
+    } else if (v === 'judEditar') {
+      if (!judVer) { abrir('notas'); return; }
+      const dl = judDatos[judVer.k + '-' + judVer.d] || [];
+      if (dl[judEdIdx] === undefined) { abrir('judservicios'); return; }
+      const [ay, am] = judVer.k.split('-').map(Number);
+      tituloSheet.textContent = 'Servicios judiciales';
+      cuerpo.innerHTML = `<p class="nota">${judVer.d} ${ABR[am - 1]} ${ay}</p><label class="col-jud"><span>Datos del servicio judicial</span><input id="judEdCampo" type="text" autocomplete="off" placeholder="Escribe una línea de datos"></label><button class="boton" id="judEdGuardar">Guardar</button>`;
+      const ce = document.getElementById('judEdCampo'); ce.value = dl[judEdIdx]; ce.focus();
     } else if (v === 'funeral') {
       diaMin = fecha;
       tituloSheet.textContent = 'Espera de funeral';
@@ -975,7 +988,7 @@
       cuerpo.innerHTML = `<div class="anio"><button data-y="-1" aria-label="Año anterior">◀</button><strong id="anioSel">${año}</strong><button data-y="1" aria-label="Año siguiente">▶</button></div><div class="meses">` + ABR.map((m, i) => `<button data-m="${i}" class="${i === mes ? 'act' : ''}">${m}</button>`).join('') + '</div>';
     } else if (v === 'copia') {
       tituloSheet.textContent = 'Copia de seguridad';
-      cuerpo.innerHTML = '<button class="boton" id="copiaGuardar">Guardar copia</button>' + (APP ? '<button class="boton" id="copiaCarpeta">Cambiar carpeta</button>' : '') + '<button class="boton" id="copiaElegir">Restaurar desde archivo</button><input type="file" id="copiaArchivo" hidden><p class="nota" id="copiaMsg" hidden style="font-weight:700"></p><hr style="border:0;border-top:1px solid var(--accent);opacity:1;margin:18px 0"><button class="boton" id="copiaTextoBtn">Copiar o pegar como texto</button><div id="copiaTextoBox" style="display:none"><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button></div>' + volver;
+      cuerpo.innerHTML = '<button class="boton" id="copiaGuardar">Guardar copia</button>' + '<button class="boton" id="copiaElegir">Restaurar desde archivo</button><input type="file" id="copiaArchivo" hidden><p class="nota" id="copiaMsg" hidden style="font-weight:700"></p><hr style="border:0;border-top:1px solid var(--accent);opacity:1;margin:18px 0"><button class="boton" id="copiaTextoBtn">Copiar o pegar como texto</button><div id="copiaTextoBox" style="display:none"><textarea id="copiaTxt" readonly rows="4"></textarea><button class="boton" id="copiaCopiar">Copiar</button><textarea id="restTxt" rows="4" placeholder="Pega aquí la copia"></textarea><button class="boton" id="copiaRestaurar">Restaurar</button></div>' + volver;
       document.getElementById('copiaTxt').value = datosCopia();
     } else if (v === 'notas') {
       tituloSheet.textContent = 'Notas';
@@ -987,14 +1000,11 @@
           const dl = esJudicial(t) ? judDatos[claveJud(claveNotas(), t)] : null;
           const acc = `<div class="acc"><button data-e="${i}" aria-label="Editar nota">✎</button><button data-i="${i}" aria-label="Borrar nota">✕</button></div>`;
           return dl && dl.length
-            ? `<li class="desp"><div class="cab-desp"><button class="tgl" data-tg="${i}" aria-expanded="false" aria-label="Ver los datos">▸</button><span></span>${acc}</div><div class="lin-jud" data-jl="${i}" hidden></div></li>`
+            ? `<li class="jud-fila" data-jv="${i}"><span></span></li>`
             : `<li><span></span>${acc}</li>`;
         }).join('') + '</ul>'
         : '<p class="nota">No hay notas este mes.</p>');
       cuerpo.querySelectorAll('li span').forEach((s, i) => { textoConDia(s, lista[i]); });
-      cuerpo.querySelectorAll('[data-jl]').forEach(c => {
-        (judDatos[claveJud(claveNotas(), lista[+c.dataset.jl])] || []).forEach(x => { const d = document.createElement('div'); d.className = 'lin'; d.textContent = x; c.append(d); });
-      });
     } else if (v === 'judlista') {
       const nomJ = cap(new Date(judAño, judMes, 1).toLocaleDateString('es-ES', { month: 'long' }));
       tituloSheet.textContent = 'Estamos de judiciales';
@@ -1142,14 +1152,25 @@
     if (yb) { anioSalto += +yb.dataset.y; document.getElementById('anioSel').textContent = anioSalto; return; }
     const mb = e.target.closest('[data-m]');
     if (mb) { año = anioSalto; mes = +mb.dataset.m; sheet.hidden = true; pintar(); return; }
-    const cab = e.target.closest('.cab-desp');
-    if (cab && !e.target.closest('.acc')) {
-      const caja = cab.parentElement.querySelector('.lin-jud'), tg = cab.querySelector('.tgl');
-      caja.hidden = !caja.hidden;
-      tg.textContent = caja.hidden ? '▸' : '▾';
-      tg.setAttribute('aria-expanded', String(!caja.hidden));
+    const jv = e.target.closest('[data-jv]');
+    if (jv && !e.target.closest('.acc')) {
+      const tj = (notas[claveNotas()] || [])[+jv.dataset.jv];
+      if (tj) { judVer = { k: claveNotas(), d: parseInt(tj, 10) }; abrir('judservicios'); }
       return;
     }
+    const jle = e.target.closest('[data-jle]');
+    if (jle && judVer) { judEdIdx = +jle.dataset.jle; abrir('judEditar'); return; }
+    const jlb = e.target.closest('[data-jlb]');
+    if (jlb && judVer) {
+      const kd = judVer.k + '-' + judVer.d, dl = judDatos[kd] || [];
+      dl.splice(+jlb.dataset.jlb, 1);
+      if (dl.length) judDatos[kd] = dl; else delete judDatos[kd];
+      guardarJudDatos();
+      restarServicioJud(judVer.k, judVer.d);
+      abrir(dl.length ? 'judservicios' : 'notas');
+      return;
+    }
+    if (e.target.id === 'judEdGuardar') { guardarEdicionJud(); return; }
     const ne = e.target.closest('[data-e]');
     if (ne) {
       editando = { k: claveNotas(), i: +ne.dataset.e };
@@ -1177,6 +1198,7 @@
     if (e.target.id === 'descCampo') descontar();
     if (e.target.id === 'editMin') guardarEdicionExtra();
     if (e.target.id === 'judCampo') guardarJudiciales();
+    if (e.target.id === 'judEdCampo') guardarEdicionJud();
     if (e.target.id === 'notaVentana') guardarNota();
     if (e.target.id === 'judVentana') guardarJudi();
     if (e.target.id === 'nomJudCampo') guardarNomJud();
@@ -1198,6 +1220,29 @@
   const guardarJudDatos = () => { try { localStorage.setItem('judiciales-datos', JSON.stringify(judDatos)); } catch (e) {} };
   const esJudicial = t => /^\s*\d{1,2}\s+\S+\s+\d+\s+servicios?\s+judicial(?:es)?\s*$/i.test(t);
   const claveJud = (k, t) => k + '-' + parseInt(t, 10);
+  let judVer = null, judEdIdx = 0;
+  // Quita uno al contador de servicios judiciales de ese día en Notas
+  function restarServicioJud(k, d) {
+    const lista = notas[k] || [];
+    const m = parseInt(k.split('-')[1], 10) - 1;
+    const pref = d + ' ' + ABR[m] + '. ';
+    const re = /^\d+\s+servicios?\s+judicial(?:es)?$/i;
+    const ix = lista.findIndex(t => t.startsWith(pref) && re.test(t.slice(pref.length)));
+    if (ix < 0) return;
+    const n = parseInt(lista[ix].slice(pref.length), 10) - 1;
+    if (n <= 0) { lista.splice(ix, 1); if (!lista.length) delete notas[k]; }
+    else lista[ix] = pref + n + (n === 1 ? ' servicio judicial' : ' servicios judiciales');
+    guardarNotas();
+    pintar();
+  }
+  function guardarEdicionJud() {
+    const campo = document.getElementById('judEdCampo');
+    const txt = campo.value.trim();
+    if (!judVer || !txt) { campo.focus(); return; }
+    const dl = judDatos[judVer.k + '-' + judVer.d];
+    if (dl && dl[judEdIdx] !== undefined) { dl[judEdIdx] = txt; guardarJudDatos(); }
+    abrir('judservicios');
+  }
   const claveMes = () => año + '-' + (mes + 1);
   const claveNotas = () => notasAño + '-' + (notasMes + 1);
   const MESES_FULL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];

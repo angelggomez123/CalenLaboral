@@ -301,6 +301,15 @@
   #titulo, .dow, .festivos h2 { color: #f06595; }
   .festivos li, .festivos li span { color: #d0ebff; }
   .festivos li { background: none; padding: 3px 0; }
+  /* Sin parpadeo al cambiar de mes: la foto de fondo queda en su propia capa y la animación solo desliza (sin fundido) */
+  body::before { will-change: transform; transform: translateZ(0); backface-visibility: hidden; }
+  @keyframes mesSig { from { transform: translateX(28px); } to { transform: none; } }
+  @keyframes mesAnt { from { transform: translateX(-28px); } to { transform: none; } }
+  /* Sin animación al cambiar de mes */
+  #dias.mes-sig, #dias.mes-ant { animation: none !important; }
+  /* La animación del mes desliza los días hacia un lado: que no ensanche la página (eso encogía y ampliaba la pantalla) */
+  html { overflow-x: hidden; }
+  .app { overflow-x: clip; }
 </style>
 </head>
 <body>

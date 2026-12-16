@@ -623,7 +623,9 @@
   function datosCopia() { return JSON.stringify({ v: 2, colores, notas, extras, judis, horas, judDatos }); }
   function aviso(t, error) { const m = document.getElementById('copiaMsg'); if (!m) return; m.textContent = error ? t : ''; m.hidden = !error; }
   function msgCopia(t) { aviso(t, true); }
-  window.copiaResultado = t => (t === 'Copia guardada.' ? aviso('', false) : msgCopia(t));
+  // Al terminar de guardar o restaurar: se cierran todas las ventanas y sale el aviso rosa
+  function terminarCopia(msg) { sheet.hidden = true; snack(msg); }
+  window.copiaResultado = t => (t === 'Copia guardada.' ? terminarCopia('Guardado') : msgCopia(t));
   window.copiaLeida = txt => restaurarTexto(txt);
   function guardarArchivo() {
     const txt = datosCopia();
@@ -633,7 +635,7 @@
     window.claude.use('downloads').then(d => {
       if (!d) { noHay(); return; }
       return d.save({ filename: 'CopiaCalendario.json', data: txt }).then(
-        () => aviso('', false),
+        () => terminarCopia('Guardado'),
         e => msgCopia(e && e.code === 'declined' ? 'Copia cancelada.' : 'No se pudo guardar el archivo. Usa "Copiar o pegar como texto".'));
     }).catch(noHay);
   }
@@ -673,7 +675,7 @@
     guardarNotas();
     guardarExtras();
     pintar();
-    aviso('', false);
+    terminarCopia('Restaurado');
   }
   let volverNoc = 'menu';
   let entNomina = [];
